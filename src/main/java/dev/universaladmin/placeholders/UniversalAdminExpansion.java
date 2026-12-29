@@ -7,12 +7,14 @@ import dev.universaladmin.status.MaintenanceStatus;
 import dev.universaladmin.status.Nicks;
 import dev.universaladmin.status.PlayerStatus;
 import dev.universaladmin.status.ReportOverview;
+import dev.universaladmin.status.StaffRanks;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import me.clip.placeholderapi.PlaceholderAPIPlugin;
 import me.clip.placeholderapi.expansion.PlaceholderExpansion;
+import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
@@ -33,6 +35,7 @@ final class UniversalAdminExpansion extends PlaceholderExpansion implements Plac
     private final boolean muteKinds = ApiVersion.atLeast("1.4");
     private final boolean nicks = ApiVersion.atLeast("1.6");
     private final boolean languagePerPlayer = ApiVersion.atLeast("1.9");
+    private final boolean ranks = ApiVersion.atLeast("2.4");
 
     UniversalAdminExpansion(Plugin plugin, UniversalAdmin universalAdmin) {
         this.plugin = plugin;
@@ -111,6 +114,14 @@ final class UniversalAdminExpansion extends PlaceholderExpansion implements Plac
     @Override
     public Optional<String> nick(UUID player) {
         return nicks ? universalAdmin.services().get(Nicks.class).flatMap(service -> service.nick(player)).map(Nicks.Nick::name)
+                : Optional.empty();
+    }
+
+    /** Without its colour, as every placeholder here: what it looks like is up to whoever shows it. */
+    @Override
+    public Optional<Placeholders.Rank> rank(UUID player) {
+        return ranks ? universalAdmin.services().get(StaffRanks.class).flatMap(service -> service.rank(player))
+                .map(rank -> new Placeholders.Rank(rank.id(), MiniMessage.miniMessage().stripTags(universalAdmin.messages().get(rank.label()))))
                 : Optional.empty();
     }
 

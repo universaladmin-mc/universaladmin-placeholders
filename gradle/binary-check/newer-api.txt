@@ -15,3 +15,7 @@ dev/universaladmin/status/Nicks$Nick
 
 # API 1.9 (UniversalAdmin 1.10), UniversalAdminExpansion#permanent
 dev/universaladmin/localization/MessageService.get
+
+# API 2.4 (UniversalAdmin 2.4), UniversalAdminExpansion#rank
+dev/universaladmin/status/StaffRanks
+dev/universaladmin/status/StaffRanks$Rank

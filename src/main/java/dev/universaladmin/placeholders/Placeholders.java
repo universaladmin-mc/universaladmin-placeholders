@@ -47,6 +47,9 @@ final class Placeholders {
         /** The nick the player is shown under; empty without one, or with a UniversalAdmin that has no nicks. */
         Optional<String> nick(UUID player);
 
+        /** The staff rank the player was given; empty without one, or with a UniversalAdmin that has no ranks. */
+        Optional<Rank> rank(UUID player);
+
         /** The mute that covers the text chat ({@code voice = false}) or the voice chat. */
         Optional<PlayerStatus.Mute> mute(PlayerStatus status, UUID player, boolean voice);
 
@@ -61,10 +64,17 @@ final class Placeholders {
         long nanoTime();
     }
 
+    /**
+     * @param id   the same in every language, e.g. {@code moderator}
+     * @param name what it is called in the language of the server
+     */
+    record Rank(String id, String name) {
+    }
+
     /** Everything {@link #resolve} answers, for PlaceholderAPI's own list; {@code <server>} stands for a server's name. */
     static final List<String> ALL = List.of(
             "vanished", "staffmode", "frozen", "godmode", "muted", "chat_muted", "voice_muted", "mute_reason", "mute_remaining",
-            "warnings", "punishments", "nicked", "nick",
+            "warnings", "punishments", "nicked", "nick", "rank", "rank_id",
             "online", "staff_online", "vanished_count", "open_reports", "maintenance",
             "server", "network_online", "network_servers", "network_online_<server>");
 
@@ -125,6 +135,8 @@ final class Placeholders {
             case "punishments" -> online(player, status -> String.valueOf(status.punishments(player)));
             case "nicked" -> player == null ? "" : bool(environment.nick(player).isPresent());
             case "nick" -> player == null ? "" : environment.nick(player).orElse("");
+            case "rank" -> rank(player).map(Rank::name).orElse("");
+            case "rank_id" -> rank(player).map(Rank::id).orElse("");
             case "online" -> String.valueOf(visibleOnline());
             case "staff_online" -> String.valueOf(staffOnline.get(() -> visible().filter(environment::staff).count()));
             case "vanished_count" -> environment.playerStatus().map(status -> String.valueOf(status.vanishedOnline())).orElse("");
@@ -141,6 +153,11 @@ final class Placeholders {
                     : 1);
             default -> key.startsWith(SERVER_ONLINE_PREFIX) ? serverOnline(key.substring(SERVER_ONLINE_PREFIX.length())) : null;
         };
+    }
+
+    /** Staff under a nick show none: next to it, the rank would give them away. */
+    private Optional<Rank> rank(UUID player) {
+        return player == null || environment.nick(player).isPresent() ? Optional.empty() : environment.rank(player);
     }
 
     private String flag(UUID player, BiPredicate<PlayerStatus, UUID> flag) {
