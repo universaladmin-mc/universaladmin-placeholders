@@ -6,12 +6,15 @@ import dev.universaladmin.network.NetworkService;
 import dev.universaladmin.status.MaintenanceStatus;
 import dev.universaladmin.status.PlayerStatus;
 import dev.universaladmin.status.ReportOverview;
+import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.BiPredicate;
 import java.util.function.Function;
+import java.util.function.LongSupplier;
+import java.util.stream.Stream;
 
 /**
  * Resolves {@code %universaladmin_<params>%} - without PlaceholderAPI or a
@@ -34,26 +37,71 @@ final class Placeholders {
         NetworkService network();
 
         /** The players online on this server. */
-        List<OnlinePlayer> online();
+        Collection<UUID> online();
+
+        boolean isOnline(UUID player);
+
+        /** Whether the player may open the admin menu ({@code universaladmin.menu.open}). */
+        boolean staff(UUID player);
+
+        /** The nick the player is shown under; empty without one, or with a UniversalAdmin that has no nicks. */
+        Optional<String> nick(UUID player);
+
+        /** The mute that covers the text chat ({@code voice = false}) or the voice chat. */
+        Optional<PlayerStatus.Mute> mute(PlayerStatus status, UUID player, boolean voice);
 
         String yes();
 
         String no();
 
-        /** "permanent" in the server's language. */
-        String permanent();
+        /** "permanent" in the player's language. */
+        String permanent(UUID player);
+
+        /** {@link System#nanoTime()}. */
+        long nanoTime();
     }
 
-    /** @param staff whether the player may open the admin menu ({@code universaladmin.menu.open}) */
-    record OnlinePlayer(UUID id, boolean staff) {
-    }
+    /** Everything {@link #resolve} answers, for PlaceholderAPI's own list; {@code <server>} stands for a server's name. */
+    static final List<String> ALL = List.of(
+            "vanished", "staffmode", "frozen", "godmode", "muted", "chat_muted", "voice_muted", "mute_reason", "mute_remaining",
+            "warnings", "punishments", "nicked", "nick",
+            "online", "staff_online", "vanished_count", "open_reports", "maintenance",
+            "server", "network_online", "network_servers", "network_online_<server>");
 
     private static final String SERVER_ONLINE_PREFIX = "network_online_";
 
     private final Environment environment;
+    private final Count staffOnline = new Count();
+    private final Count networkOnline = new Count();
 
     Placeholders(Environment environment) {
         this.environment = environment;
+    }
+
+    /**
+     * A number that takes a look at every player: a scoreboard asks for it
+     * once per viewer and update, but it is counted at most once a second -
+     * or as soon as somebody joins or leaves. Asked from any thread.
+     */
+    private final class Count {
+
+        private static final long MAX_AGE_NANOS = 1_000_000_000L;
+
+        private record Value(long count, int players, long at) {
+        }
+
+        private volatile Value last;
+
+        long get(LongSupplier counter) {
+            Value value = last;
+            int players = environment.online().size();
+            long now = environment.nanoTime();
+            if (value == null || value.players() != players || now - value.at() >= MAX_AGE_NANOS) {
+                value = new Value(counter.getAsLong(), players, now);
+                last = value;
+            }
+            return value.count();
+        }
     }
 
     /** @param player the player the placeholder is shown for; {@code null} where there is none (console, holograms) */
@@ -64,26 +112,30 @@ final class Placeholders {
             case "staffmode" -> flag(player, PlayerStatus::staffMode);
             case "frozen" -> flag(player, PlayerStatus::frozen);
             case "godmode" -> flag(player, PlayerStatus::godmode);
-            case "muted" -> player(player, status -> bool(status.mute(player).isPresent()));
-            case "mute_reason" -> player(player, status -> status.mute(player)
+            case "muted" -> online(player, status -> bool(status.mute(player).isPresent()));
+            case "chat_muted" -> online(player, status -> bool(environment.mute(status, player, false).isPresent()));
+            case "voice_muted" -> online(player, status -> bool(environment.mute(status, player, true).isPresent()));
+            case "mute_reason" -> online(player, status -> status.mute(player)
                     .map(mute -> mute.reason() == null ? "" : mute.reason())
                     .orElse(""));
-            case "mute_remaining" -> player(player, status -> status.mute(player)
-                    .map(mute -> mute.permanent() ? environment.permanent() : DurationParser.formatRemaining(mute.expiresAt()))
+            case "mute_remaining" -> online(player, status -> status.mute(player)
+                    .map(mute -> mute.permanent() ? environment.permanent(player) : DurationParser.formatRemaining(mute.expiresAt()))
                     .orElse(""));
-            case "warnings" -> player(player, status -> String.valueOf(status.activeWarnings(player)));
-            case "punishments" -> player(player, status -> String.valueOf(status.punishments(player)));
-            case "online" -> String.valueOf(visibleOnline(false));
-            case "staff_online" -> String.valueOf(visibleOnline(true));
+            case "warnings" -> online(player, status -> String.valueOf(status.activeWarnings(player)));
+            case "punishments" -> online(player, status -> String.valueOf(status.punishments(player)));
+            case "nicked" -> player == null ? "" : bool(environment.nick(player).isPresent());
+            case "nick" -> player == null ? "" : environment.nick(player).orElse("");
+            case "online" -> String.valueOf(visibleOnline());
+            case "staff_online" -> String.valueOf(staffOnline.get(() -> visible().filter(environment::staff).count()));
             case "vanished_count" -> environment.playerStatus().map(status -> String.valueOf(status.vanishedOnline())).orElse("");
             case "open_reports" -> environment.reports().map(reports -> String.valueOf(reports.openReports())).orElse("");
             case "maintenance" -> environment.maintenance().map(maintenance -> bool(maintenance.active())).orElse("");
             case "server" -> environment.network().enabled() ? environment.network().serverName() : "";
             // Like "online": vanished players are not counted.
             case "network_online" -> String.valueOf(environment.network().enabled()
-                    ? environment.network().players().stream()
-                            .filter(other -> other.id() == null || !environment.network().vanished(other.id())).count()
-                    : visibleOnline(false));
+                    ? networkOnline.get(() -> environment.network().players().stream()
+                            .filter(other -> other.id() == null || !environment.network().vanished(other.id())).count())
+                    : visibleOnline());
             case "network_servers" -> String.valueOf(environment.network().enabled()
                     ? environment.network().servers().stream().filter(NetworkServer::online).count()
                     : 1);
@@ -102,19 +154,28 @@ final class Placeholders {
         return environment.playerStatus().map(value).orElse("");
     }
 
-    /** Online players others can see (vanished ones left out); only staff if {@code staffOnly}. */
-    private long visibleOnline(boolean staffOnly) {
+    /**
+     * For what is loaded when a player joins. About somebody who is offline
+     * nothing is known here - an empty text, not a wrong "no" or "0".
+     */
+    private String online(UUID player, Function<PlayerStatus, String> value) {
+        return player == null || !environment.isOnline(player) ? "" : player(player, value);
+    }
+
+    /** Online players others can see - the vanished ones left out. */
+    private Stream<UUID> visible() {
         Optional<PlayerStatus> status = environment.playerStatus();
-        return environment.online().stream()
-                .filter(online -> !staffOnly || online.staff())
-                .filter(online -> status.isEmpty() || !status.get().vanished(online.id()))
-                .count();
+        return environment.online().stream().filter(online -> status.isEmpty() || !status.get().vanished(online));
+    }
+
+    private long visibleOnline() {
+        return visible().count();
     }
 
     private String serverOnline(String server) {
         NetworkService network = environment.network();
         if (!network.enabled()) {
-            return server.equalsIgnoreCase(network.serverName()) ? String.valueOf(visibleOnline(false)) : "";
+            return server.equalsIgnoreCase(network.serverName()) ? String.valueOf(visibleOnline()) : "";
         }
         return network.servers().stream()
                 .filter(candidate -> candidate.name().equalsIgnoreCase(server))
