@@ -18,6 +18,9 @@ see [its changelog](https://github.com/universaladmin-mc/UniversalAdmin/blob/mai
 
 ### Changed
 
+- UniversalAdmin 2.0 and newer installs this version on its own over 1.x if
+  `update.auto-download` is on. Older ones only announce it: run
+  `/admin update` once.
 - `%universaladmin_staff_online%` and `%universaladmin_network_online%` are
   counted at most once a second, or as soon as somebody joins or leaves -
   a scoreboard for many players no longer checks every player's permission
