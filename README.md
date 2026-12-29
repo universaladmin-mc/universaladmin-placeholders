@@ -21,6 +21,7 @@ UniversalAdmin 1.3 or newer, and PlaceholderAPI.
 | `mute_reason`, `mute_remaining` | empty if not muted |
 | `warnings`, `punishments` | warnings in force; every punishment ever |
 | `nicked`, `nick` | yes/no; the nick, empty without one (UniversalAdmin 1.7 or newer) |
+| `rank`, `rank_id` | the [staff rank](https://universaladmin-mc.github.io/UniversalAdmin/user/team/), e.g. `Moderator` and `moderator`; empty without one and for staff under a nick (UniversalAdmin 2.4 or newer) |
 | `online`, `staff_online` | without vanished players |
 | `vanished_count`, `open_reports`, `maintenance` | |
 | `server`, `network_online`, `network_servers`, `network_online_<server>` | network mode |

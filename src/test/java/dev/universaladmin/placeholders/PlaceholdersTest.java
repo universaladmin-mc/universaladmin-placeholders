@@ -121,6 +121,19 @@ class PlaceholdersTest {
         assertEquals("", placeholders.resolve(STEVE, "nick"));
     }
 
+    /** Alex is a moderator called Notch: his rank next to that name would give him away. */
+    @Test
+    void ranksOfStaffButNotUnderANick() {
+        Placeholders placeholders = new Placeholders(new Fake(network(false, List.of(), List.of()), true));
+
+        assertEquals("Moderator", placeholders.resolve(MOD, "rank"));
+        assertEquals("moderator", placeholders.resolve(MOD, "rank_id"));
+        assertEquals("", placeholders.resolve(ALEX, "rank"));
+        assertEquals("", placeholders.resolve(ALEX, "rank_id"));
+        assertEquals("", placeholders.resolve(STEVE, "rank"));
+        assertEquals("", placeholders.resolve(null, "rank"));
+    }
+
     @Test
     void everyListedPlaceholderIsAnswered() {
         for (boolean modules : List.of(true, false)) {
@@ -239,6 +252,11 @@ class PlaceholdersTest {
         @Override
         public Optional<String> nick(UUID player) {
             return player.equals(ALEX) ? Optional.of("Notch") : Optional.empty();
+        }
+
+        @Override
+        public Optional<Placeholders.Rank> rank(UUID player) {
+            return player.equals(MOD) || player.equals(ALEX) ? Optional.of(new Placeholders.Rank("moderator", "Moderator")) : Optional.empty();
         }
 
         @Override

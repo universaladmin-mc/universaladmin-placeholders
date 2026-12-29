@@ -4,6 +4,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions up
 to 1.5.0 were released together with UniversalAdmin from its repository -
 see [its changelog](https://github.com/universaladmin-mc/UniversalAdmin/blob/main/CHANGELOG.md).
 
+## [2.1.0] - 2026-12-29
+
+### Added
+
+- `%universaladmin_rank%` and `%universaladmin_rank_id%`: the staff rank of a
+  player, e.g. `Moderator` and `moderator`, for tab lists, name tags and chat
+  formats. Empty without a rank, and for staff who play under a nick
+  (UniversalAdmin 2.4 or newer).
+
 ## [2.0.0] - 2026-12-29
 
 ### Added
