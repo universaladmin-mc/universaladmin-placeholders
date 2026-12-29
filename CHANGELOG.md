@@ -4,6 +4,36 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions up
 to 1.5.0 were released together with UniversalAdmin from its repository -
 see [its changelog](https://github.com/universaladmin-mc/UniversalAdmin/blob/main/CHANGELOG.md).
 
+## [2.0.0] - 2026-12-29
+
+### Added
+
+- `%universaladmin_nicked%` and `%universaladmin_nick%` (UniversalAdmin 1.7 or
+  newer).
+- `%universaladmin_chat_muted%` and `%universaladmin_voice_muted%`, for the
+  separate chat and voice mutes of UniversalAdmin 1.5 and newer.
+- `/papi info universaladmin` lists every placeholder.
+- `permanent` in `%universaladmin_mute_remaining%` is in the language of the
+  player's game (UniversalAdmin 1.10 or newer).
+
+### Changed
+
+- UniversalAdmin 2.0 and newer installs this version on its own over 1.x if
+  `update.auto-download` is on. Older ones only announce it: run
+  `/admin update` once.
+- `%universaladmin_staff_online%` and `%universaladmin_network_online%` are
+  counted at most once a second, or as soon as somebody joins or leaves -
+  a scoreboard for many players no longer checks every player's permission
+  for each of them. `%universaladmin_online%` no longer checks permissions at
+  all.
+- Built against PlaceholderAPI 2.12.3.
+
+### Fixed
+
+- `muted`, `warnings` and `punishments` claimed "no" and "0" for players who
+  are offline, although nothing is known about them there. They are empty
+  now.
+
 ## [1.6.1] - 2026-10-28
 
 ### Fixed

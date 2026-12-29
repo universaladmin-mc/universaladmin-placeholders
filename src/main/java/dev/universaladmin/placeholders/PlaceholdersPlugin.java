@@ -9,7 +9,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 /**
  * UniversalAdmin Placeholders: registers {@link PlaceholdersModule} with
  * UniversalAdmin, which registers the PlaceholderAPI expansion. Needs
- * UniversalAdmin 1.2 or newer (the status services of API 1.2).
+ * UniversalAdmin 1.3 or newer (API 1.3: who is vanished in the network).
  */
 public final class PlaceholdersPlugin extends JavaPlugin {
 
@@ -23,8 +23,9 @@ public final class PlaceholdersPlugin extends JavaPlugin {
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
-        if (compare(runningApiVersion(), REQUIRED_API) < 0) {
-            getLogger().severe("UniversalAdminPlaceholders needs UniversalAdmin " + REQUIRED_API + " or newer - please update it.");
+        if (!ApiVersion.atLeast(REQUIRED_API)) {
+            getLogger().severe("UniversalAdminPlaceholders needs UniversalAdmin 1.3 or newer - please update it (/admin update), "
+                    + "then restart the server.");
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
@@ -38,31 +39,5 @@ public final class PlaceholdersPlugin extends JavaPlugin {
         } catch (NoSuchMethodError olderUniversalAdmin) {
             // Updates come by hand, as before.
         }
-    }
-
-    /**
-     * The API version of the UniversalAdmin that runs - read at runtime, as
-     * the compiler copies the constant's value into this class otherwise.
-     */
-    private static String runningApiVersion() {
-        try {
-            return (String) UniversalAdminProvider.class.getField("API_VERSION").get(null);
-        } catch (ReflectiveOperationException e) {
-            return "0";
-        }
-    }
-
-    /** Compares "major.minor" version strings numerically. */
-    static int compare(String version, String required) {
-        String[] have = version.split("\\.");
-        String[] need = required.split("\\.");
-        for (int i = 0; i < Math.max(have.length, need.length); i++) {
-            int a = i < have.length ? Integer.parseInt(have[i]) : 0;
-            int b = i < need.length ? Integer.parseInt(need[i]) : 0;
-            if (a != b) {
-                return Integer.compare(a, b);
-            }
-        }
-        return 0;
     }
 }

@@ -1,0 +1,17 @@
+# What the extension uses only after checking (or catching) that the running
+# UniversalAdmin has it - see BinCheck.java. Everything else must exist in the
+# oldest supported version.
+
+# API 1.5 (UniversalAdmin 1.6), PlaceholdersPlugin catches its absence
+dev/universaladmin/extension/ExtensionManager.updatesFrom
+
+# API 1.4 (UniversalAdmin 1.5), UniversalAdminExpansion#mute
+dev/universaladmin/status/PlayerStatus.chatMute
+dev/universaladmin/status/PlayerStatus.voiceMute
+
+# API 1.6 (UniversalAdmin 1.7), UniversalAdminExpansion#nick
+dev/universaladmin/status/Nicks
+dev/universaladmin/status/Nicks$Nick
+
+# API 1.9 (UniversalAdmin 1.10), UniversalAdminExpansion#permanent
+dev/universaladmin/localization/MessageService.get
